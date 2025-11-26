@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi File Transfer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .mode-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="file"] {
+            cursor: pointer;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-bottom: 10px;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .room-code-display {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            border: 2px dashed #667eea;
+        }
+
+        .room-code-display h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .code {
+            font-size: 36px;
+            font-weight: bold;
+            color: #764ba2;
+            letter-spacing: 8px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .file-list {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .file-name {
+            font-weight: 500;
+            flex: 1;
+            word-break: break-word;
+        }
+        
+        .file-size {
+            font-size: 12px;
+            color: #999;
+            margin-left: 10px;
+        }
+
+        .download-btn {
+            padding: 8px 15px;
+            font-size: 14px;
+            margin: 0 0 0 10px;
+            width: auto;
+        }
+        
+        .status {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .progress-bar.active {
+            display: block;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .info-text {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            font-size: 14px;
+            color: #0d47a1;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📡 WiFi File Transfer</h1>
+        <p class="subtitle">Google Apps Script Powered - Working!</p>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('send')">📤 Send Files</button>
+            <button class="mode-btn" onclick="setMode('receive')">📥 Receive Files</button>
+        </div>
+        
+        <!-- Send Section -->
+        <div id="sendSection" class="section active">
+            <div class="info-text">
+                <strong>💡 PC Steps:</strong><br>
+                1. Files select karein<br>
+                2. Upload button dabayein<br>
+                3. Room code mobile pe use karein
+            </div>
+
+            <input type="file" id="fileInput" multiple>
+            
+            <button onclick="uploadFiles()" id="uploadBtn">Upload Files</button>
+
+            <div id="roomCodeSection" style="display: none;">
+                <div class="room-code-display">
+                    <h3>🔑 Room Code</h3>
+                    <div class="code" id="roomCode">----</div>
+                    <p style="margin-top: 10px; color: #666; font-size: 13px;">Mobile pe ye code dalein</p>
+                </div>
+            </div>
+
+            <div class="progress-bar" id="uploadProgress">
+                <div class="progress-fill" id="uploadFill">0%</div>
+            </div>
+            
+            <div class="status" id="sendStatus">File select karein</div>
+        </div>
+        
+        <!-- Receive Section -->
+        <div id="receiveSection" class="section">
+            <div class="info-text">
+                <strong>💡 Mobile Steps:</strong><br>
+                1. PC se room code lo<br>
+                2. Yahan code dalein<br>
+                3. Fetch karke download karein
+            </div>
+
+            <input type="text" id="roomCodeInput" placeholder="4-digit Room Code" maxlength="4">
+            
+            <button onclick="fetchFiles()" id="fetchBtn">Fetch Files</button>
+            
+            <div class="file-list" id="availableFiles"></div>
+
+            <div class="progress-bar" id="downloadProgress">
+                <div class="progress-fill" id="downloadFill">0%</div>
+            </div>
+            
+            <div class="status" id="receiveStatus">Room code dalein</div>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzrzQ-1aNQnmarleNgKX5Yx8IQvIgLdVuCoSrSk_s47jJj2Q8HkGNs5Y95Hp-RzbEmD/exec';
+        
+        let currentMode = 'send';
+        let currentRoomCode = '';
+
+        console.log('App loaded successfully!');
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('sendSection').classList.remove('active');
+            document.getElementById('receiveSection').classList.remove('active');
+            
+            if (mode === 'send') {
+                document.getElementById('sendSection').classList.add('active');
+            } else {
+                document.getElementById('receiveSection').classList.add('active');
+            }
+        }
+
+        function generateRoomCode() {
+            return Math.floor(1000 + Math.random() * 9000).toString();
+        }
+
+        async function uploadFiles() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files.length) {
+                updateStatus('sendStatus', '❌ File select karein!', 'error');
+                return;
+            }
+
+            currentRoomCode = generateRoomCode();
+            document.getElementById('roomCode').textContent = currentRoomCode;
+            document.getElementById('roomCodeSection').style.display = 'block';
+            document.getElementById('uploadBtn').disabled = true;
+
+            const progressBar = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('uploadFill');
+            progressBar.classList.add('active');
+
+            updateStatus('sendStatus', '⏳ Upload शुरू हो रही है...', 'warning');
+
+            let uploadedCount = 0;
+            const totalFiles = fileInput.files.length;
+
+            for (let i = 0; i < fileInput.files.length; i++) {
+                const file = fileInput.files[i];
+                
+                try {
+                    updateStatus('sendStatus', `⏳ Uploading ${file.name}...`, 'warning');
+                    
+                    const base64 = await fileToBase64(file);
+                    
+                    const formData = new FormData();
+                    formData.append('action', 'upload');
+                    formData.append('roomCode', currentRoomCode);
+                    formData.append('fileName', file.name);
+                    formData.append('fileSize', file.size);
+                    formData.append('fileData', base64);
+
+                    const response = await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+                    console.log('Upload response:', result);
+
+                    if (result.success) {
+                        uploadedCount++;
+                        const progress = (uploadedCount / totalFiles) * 100;
+                        progressFill.style.width = progress + '%';
+                        progressFill.textContent = Math.round(progress) + '%';
+                    }
+                } catch (error) {
+                    console.error('Upload error:', error);
+                    updateStatus('sendStatus', `❌ Error: ${error.message}`, 'error');
+                }
+            }
+
+            if (uploadedCount === totalFiles) {
+                updateStatus('sendStatus', `✅ ${uploadedCount} files uploaded! Room code: ${currentRoomCode}`, 'success');
+            } else {
+                updateStatus('sendStatus', `⚠️ ${uploadedCount}/${totalFiles} files uploaded`, 'warning');
+            }
+            
+            document.getElementById('uploadBtn').disabled = false;
+        }
+
+        async function fetchFiles() {
+            const roomCode = document.getElementById('roomCodeInput').value.trim();
+            if (roomCode.length !== 4) {
+                updateStatus('receiveStatus', '❌ 4-digit code dalein!', 'error');
+                return;
+            }
+
+            document.getElementById('fetchBtn').disabled = true;
+            updateStatus('receiveStatus', '⏳ Files fetch kar rahe hain...', 'warning');
+
+            try {
+                const response = await fetch(`${SCRIPT_URL}?action=fetch&roomCode=${roomCode}`);
+                const data = await response.json();
+                console.log('Fetch response:', data);
+
+                if (data.success && data.files && data.files.length > 0) {
+                    displayFiles(data.files, roomCode);
+                    updateStatus('receiveStatus', `✅ ${data.files.length} files mili!`, 'success');
+                } else {
+                    updateStatus('receiveStatus', '❌ Koi files nahi mili. Code check karein.', 'error');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                updateStatus('receiveStatus', `❌ Error: ${error.message}`, 'error');
+            }
+
+            document.getElementById('fetchBtn').disabled = false;
+        }
+
+        function displayFiles(files, roomCode) {
+            const container = document.getElementById('availableFiles');
+            container.innerHTML = '<h3 style="margin-bottom: 15px; color: #667eea;">📁 Available Files:</h3>';
+
+            files.forEach((file) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'file-name';
+                nameSpan.textContent = '📄 ' + file.name;
+                
+                const sizeSpan = document.createElement('span');
+                sizeSpan.className = 'file-size';
+                sizeSpan.textContent = formatBytes(file.size);
+                
+                const downloadBtn = document.createElement('button');
+                downloadBtn.textContent = '⬇️';
+                downloadBtn.className = 'download-btn';
+                downloadBtn.onclick = () => downloadFile(file, roomCode);
+                
+                fileItem.appendChild(nameSpan);
+                fileItem.appendChild(sizeSpan);
+                fileItem.appendChild(downloadBtn);
+                container.appendChild(fileItem);
+            });
+        }
+
+        async function downloadFile(file, roomCode) {
+            const progressBar = document.getElementById('downloadProgress');
+            const progressFill = document.getElementById('downloadFill');
+            progressBar.classList.add('active');
+
+            updateStatus('receiveStatus', `⏳ ${file.name} download ho rahi hai...`, 'warning');
+
+            try {
+                progressFill.style.width = '30%';
+                progressFill.textContent = '30%';
+
+                const response = await fetch(`${SCRIPT_URL}?action=download&roomCode=${roomCode}&fileName=${encodeURIComponent(file.name)}`);
+                const data = await response.json();
+                console.log('Download response:', data);
+
+                if (data.success && data.fileData) {
+                    progressFill.style.width = '60%';
+                    progressFill.textContent = '60%';
+
+                    const byteCharacters = atob(data.fileData);
+                    const byteNumbers = new Array(byteCharacters.length);
+                    for (let i = 0; i < byteCharacters.length; i++) {
+                        byteNumbers[i] = byteCharacters.charCodeAt(i);
+                    }
+                    const byteArray = new Uint8Array(byteNumbers);
+                    const blob = new Blob([byteArray]);
+
+                    progressFill.style.width = '90%';
+                    progressFill.textContent = '90%';
+
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = file.name;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    progressFill.style.width = '100%';
+                    progressFill.textContent = '100%';
+
+                    updateStatus('receiveStatus', `✅ ${file.name} download ho gayi!`, 'success');
+
+                    setTimeout(() => {
+                        progressBar.classList.remove('active');
+                        progressFill.style.width = '0%';
+                    }, 2000);
+                } else {
+                    updateStatus('receiveStatus', '❌ Download failed!', 'error');
+                    progressBar.classList.remove('active');
+                }
+            } catch (error) {
+                console.error('Download error:', error);
+                updateStatus('receiveStatus', `❌ Error: ${error.message}`, 'error');
+                progressBar.classList.remove('active');
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateStatus(elementId, message, type = '') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = 'status ' + type;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Test on load
+        window.onload = function() {
+            console.log('Script URL:', SCRIPT_URL);
+            updateStatus('sendStatus', '✅ App ready! File select karein', 'success');
+        };
+    </script>
+</body>
+</html>
